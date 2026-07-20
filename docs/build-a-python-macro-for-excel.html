@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a Python Macro Excel Can Run — Step by Step</title>
+<style>
+  :root {
+    --bg:#f5f7f9; --surface:#ffffff; --ink:#182029; --muted:#5c6673;
+    --line:#e3e7ec; --line-strong:#cdd4dc;
+    --py:#2f6da3; --py-soft:#e8f0f8;
+    --xl:#1e6b41; --xl-soft:#e6f2ea;
+    --warn:#8a5a00; --warn-soft:#fbf1dc;
+    --code-bg:#0f1621; --code-ink:#d7dee8; --code-str:#9ecbff;
+    --code-num:#f0c274; --code-key:#ff9d7a; --code-com:#61728a; --code-prompt:#46c072;
+    --radius:10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0c1015; --surface:#141b23; --ink:#e6edf3; --muted:#97a2b0;
+      --line:#242c37; --line-strong:#333d4a;
+      --py:#62aef0; --py-soft:#16283a;
+      --xl:#46c072; --xl-soft:#12271b;
+      --warn:#e3b25f; --warn-soft:#2a2212;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg:#f5f7f9; --surface:#ffffff; --ink:#182029; --muted:#5c6673;
+    --line:#e3e7ec; --line-strong:#cdd4dc; --py:#2f6da3; --py-soft:#e8f0f8;
+    --xl:#1e6b41; --xl-soft:#e6f2ea; --warn:#8a5a00; --warn-soft:#fbf1dc;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0c1015; --surface:#141b23; --ink:#e6edf3; --muted:#97a2b0;
+    --line:#242c37; --line-strong:#333d4a; --py:#62aef0; --py-soft:#16283a;
+    --xl:#46c072; --xl-soft:#12271b; --warn:#e3b25f; --warn-soft:#2a2212;
+  }
+
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body {
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.6; font-size:17px;
+  }
+  .wrap { max-width:860px; margin:0 auto; padding:0 24px; }
+  code, pre, .mono { font-family:ui-monospace,"SF Mono","Cascadia Code","Consolas",monospace; }
+  a { color:var(--py); }
+
+  /* Header */
+  header { padding:70px 0 38px; border-bottom:1px solid var(--line); }
+  .eyebrow { font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 0 16px; }
+  .brandline { display:inline-flex; align-items:center; gap:10px; font-weight:700; margin-bottom:18px; }
+  .chip { font-family:ui-monospace,monospace; font-size:13px; font-weight:700; padding:3px 10px; border-radius:6px; }
+  .chip.py { color:var(--py); background:var(--py-soft); }
+  .chip.xl { color:var(--xl); background:var(--xl-soft); }
+  .arrow-mini { color:var(--muted); font-size:18px; }
+  h1 { font-size:clamp(30px,5vw,44px); line-height:1.08; margin:6px 0 14px; letter-spacing:-0.02em; text-wrap:balance; font-weight:800; }
+  header p.lede { font-size:19px; color:var(--muted); max-width:60ch; margin:0; }
+
+  /* Callout: which doc is which */
+  .split-note {
+    display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:30px;
+  }
+  @media (max-width:640px){ .split-note{ grid-template-columns:1fr; } }
+  .split-note .box { border:1px solid var(--line-strong); border-radius:var(--radius); padding:14px 16px; background:var(--surface); font-size:14px; }
+  .split-note .box .h { font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
+  .split-note .box.this { border-color:var(--xl); background:var(--xl-soft); }
+  .split-note .box.this .h { color:var(--xl); }
+  .split-note .box.other .h { color:var(--muted); }
+
+  /* Prereqs */
+  .prereq { display:flex; gap:10px; flex-wrap:wrap; margin-top:26px; }
+  .prereq span { font-size:13.5px; background:var(--surface); border:1px solid var(--line-strong); border-radius:999px; padding:6px 14px; }
+  .prereq b { color:var(--xl); }
+
+  /* Concept diagram */
+  section { padding:46px 0; border-bottom:1px solid var(--line); }
+  .snum { font-family:ui-monospace,monospace; font-size:13px; color:var(--py); font-weight:700; }
+  h2 { font-size:clamp(21px,3vw,27px); margin:8px 0 10px; letter-spacing:-0.015em; font-weight:750; }
+  section > .wrap > p { max-width:66ch; }
+  .muted { color:var(--muted); }
+
+  .loop { display:flex; align-items:stretch; flex-wrap:wrap; gap:0; margin:28px 0 6px; }
+  .loop .node { flex:1 1 130px; min-width:120px; background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--radius); padding:14px 12px; text-align:center; }
+  .loop .node .r { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
+  .loop .node .n { font-weight:700; font-size:14px; }
+  .loop .node.py { border-color:var(--py); background:var(--py-soft); } .loop .node.py .n{ color:var(--py); }
+  .loop .node.xl { border-color:var(--xl); background:var(--xl-soft); } .loop .node.xl .n{ color:var(--xl); }
+  .loop .arw { display:flex; align-items:center; justify-content:center; padding:0 3px; color:var(--muted); font-size:20px; }
+  @media (max-width:660px){ .loop{ flex-direction:column; } .loop .arw{ transform:rotate(90deg); padding:5px 0; } }
+
+  /* Steps */
+  ol.steps { list-style:none; counter-reset:step; margin:0; padding:0; }
+  ol.steps > li { counter-increment:step; position:relative; padding:34px 0 34px 66px; border-bottom:1px solid var(--line); }
+  ol.steps > li:last-child { border-bottom:none; }
+  ol.steps > li::before {
+    content:counter(step); position:absolute; left:0; top:32px;
+    width:44px; height:44px; border-radius:50%;
+    background:var(--py); color:#fff; font-weight:800; font-size:19px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:ui-monospace,monospace;
+  }
+  ol.steps > li h3 { margin:2px 0 8px; font-size:20px; letter-spacing:-0.01em; }
+  ol.steps > li p { margin:0 0 12px; }
+  ol.steps > li p:last-child { margin-bottom:0; }
+
+  /* Code / terminal panels */
+  .panel { border:1px solid var(--line-strong); border-radius:var(--radius); overflow:hidden; margin:14px 0; background:var(--surface); }
+  .panel-head { display:flex; align-items:center; gap:8px; padding:8px 14px; font-size:12px; letter-spacing:.07em; text-transform:uppercase; font-weight:700; border-bottom:1px solid var(--line); color:var(--muted); }
+  .panel-head.py { color:var(--py); } .panel-head.xl { color:var(--xl); } .panel-head.term { color:var(--code-prompt); }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; background:currentColor; opacity:.85; }
+  pre { margin:0; background:var(--code-bg); color:var(--code-ink); padding:15px; overflow-x:auto; font-size:13.5px; line-height:1.6; }
+  pre .k{color:var(--code-key);} pre .s{color:var(--code-str);} pre .n{color:var(--code-num);}
+  pre .c{color:var(--code-com);font-style:italic;} pre .p{color:var(--code-prompt);} pre .o{color:var(--code-ink);opacity:.7;}
+
+  /* Note callout */
+  .note { display:flex; gap:12px; border-left:3px solid var(--warn); background:var(--warn-soft); border-radius:0 8px 8px 0; padding:12px 16px; margin:14px 0; font-size:14.5px; }
+  .note b { color:var(--warn); }
+  .note.info { border-left-color:var(--py); background:var(--py-soft); }
+  .note.info b { color:var(--py); }
+
+  /* Excel formula pill */
+  .formula-demo { display:inline-block; font-family:ui-monospace,monospace; background:var(--xl-soft); color:var(--xl); border:1px solid var(--xl); border-radius:6px; padding:4px 10px; font-size:14px; font-weight:600; }
+
+  /* Troubleshooting */
+  dl.tr { margin:22px 0 0; }
+  dl.tr dt { font-weight:700; margin-top:18px; }
+  dl.tr dd { margin:5px 0 0; color:var(--muted); }
+  dl.tr code { background:color-mix(in srgb,var(--muted) 14%,transparent); padding:2px 6px; border-radius:5px; font-size:13px; }
+
+  footer { padding:38px 0 70px; color:var(--muted); font-size:14px; }
+  footer code { background:color-mix(in srgb,var(--muted) 14%,transparent); padding:2px 7px; border-radius:5px; font-size:13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="eyebrow">excel-py · how-to</p>
+    <div class="brandline">
+      <span class="chip py">Python</span>
+      <span class="arrow-mini">→</span>
+      <span class="chip xl">a button in Excel</span>
+    </div>
+    <h1>Build a Python macro Excel can run</h1>
+    <p class="lede">Write your logic in Python, then trigger it from inside Excel — a real macro on a button or a custom worksheet function. The bridge is a free library called <strong>xlwings</strong>.</p>
+
+    <div class="split-note">
+      <div class="box other">
+        <div class="h">The other doc</div>
+        <strong>openpyxl</strong> — Python <em>generates a file</em>. Runs anywhere, no Excel needed. Best for reports &amp; automation.
+      </div>
+      <div class="box this">
+        <div class="h">This doc</div>
+        <strong>xlwings</strong> — Python <em>runs from inside Excel</em>. A macro a user clicks. Needs Excel installed.
+      </div>
+    </div>
+
+    <div class="prereq">
+      <span>Requires: <b>Microsoft Excel</b> (Windows or macOS)</span>
+      <span>Python <b>3.9+</b></span>
+      <span>A terminal / command prompt</span>
+    </div>
+  </div>
+</header>
+
+<!-- Concept -->
+<section>
+  <div class="wrap">
+    <span class="snum">how it works</span>
+    <h2>What actually happens when you click the button</h2>
+    <p>xlwings installs a small Excel add-in. A tiny piece of VBA in your workbook says “run this Python”. The add-in launches your Python, hands it a handle to the live workbook, and your code reads and writes cells directly — then control returns to Excel.</p>
+
+    <div class="loop">
+      <div class="node xl"><div class="r">In Excel</div><div class="n">Click button</div></div>
+      <div class="arw">→</div>
+      <div class="node"><div class="r">Glue</div><div class="n">VBA: RunPython</div></div>
+      <div class="arw">→</div>
+      <div class="node py"><div class="r">Runs</div><div class="n">your&nbsp;.py&nbsp;function</div></div>
+      <div class="arw">→</div>
+      <div class="node xl"><div class="r">Back in Excel</div><div class="n">Cells updated</div></div>
+    </div>
+    <p class="muted" style="font-size:14px;margin-top:16px">Unlike the openpyxl approach, Python here talks to a <em>running</em> Excel — so it can read what the user typed and write results straight back into the sheet they’re looking at.</p>
+  </div>
+</section>
+
+<!-- Steps -->
+<section style="padding-top:40px;">
+  <div class="wrap">
+    <span class="snum">walkthrough</span>
+    <h2>Six steps, start to finish</h2>
+
+    <ol class="steps">
+
+      <li>
+        <h3>Install xlwings</h3>
+        <p>One package gives you both the Python library and the Excel add-in.</p>
+        <div class="panel">
+          <div class="panel-head term"><span class="dot"></span>terminal</div>
+<pre><span class="p">$</span> pip install xlwings</pre>
+        </div>
+      </li>
+
+      <li>
+        <h3>Install the Excel add-in</h3>
+        <p>This adds an <strong>xlwings</strong> tab to Excel’s ribbon. Close Excel first, then run:</p>
+        <div class="panel">
+          <div class="panel-head term"><span class="dot"></span>terminal</div>
+<pre><span class="p">$</span> xlwings addin install</pre>
+        </div>
+        <div class="note info"><span>ℹ️</span><span><b>Reopen Excel</b> and confirm you can see the <b>xlwings</b> tab in the ribbon. That tab has the “Run main” button you’ll use in step&nbsp;5.</span></div>
+      </li>
+
+      <li>
+        <h3>Scaffold a project</h3>
+        <p>The <code>quickstart</code> command creates a matched pair: a macro-enabled workbook and a Python file with the <em>same name</em>. That naming is how xlwings links them.</p>
+        <div class="panel">
+          <div class="panel-head term"><span class="dot"></span>terminal</div>
+<pre><span class="p">$</span> xlwings quickstart acct_macros
+<span class="o"># creates:</span>
+<span class="o">#   acct_macros/acct_macros.xlsm   ← the workbook</span>
+<span class="o">#   acct_macros/acct_macros.py     ← your Python code</span></pre>
+        </div>
+      </li>
+
+      <li>
+        <h3>Write the macro in Python</h3>
+        <p>Open <code>acct_macros.py</code> and replace <code>main()</code> with a real accounting task. The key call is <code>xw.Book.caller()</code> — a handle to the workbook that triggered the macro. Here we read loan terms the user typed, then write a full amortization schedule back into the sheet.</p>
+        <div class="panel">
+          <div class="panel-head py"><span class="dot"></span>acct_macros.py</div>
+<pre><span class="k">import</span> xlwings <span class="k">as</span> xw
+
+<span class="c"># Reuse the pure functions from the demo project's src/accounting.py</span>
+<span class="c"># (put a copy beside this file, or add src/ to PYTHONPATH — see step 6 note)</span>
+<span class="k">from</span> accounting <span class="k">import</span> loan_amortization, monthly_payment
+
+
+<span class="k">def</span> <span class="fn">build_schedule</span>():
+    <span class="s">"""Macro: read the loan terms in B1:B3, write the schedule below."""</span>
+    wb  = xw.Book.caller()          <span class="c"># the live workbook</span>
+    sht = wb.sheets[<span class="s">"Loan"</span>]
+
+    principal = sht[<span class="s">"B1"</span>].value       <span class="c"># read cells the user typed</span>
+    rate      = sht[<span class="s">"B2"</span>].value
+    months    = <span class="k">int</span>(sht[<span class="s">"B3"</span>].value)
+
+    sht[<span class="s">"B4"</span>].value = monthly_payment(principal, rate, months)
+
+    <span class="c"># Header + rows. xlwings writes a 2-D list as a block in one go.</span>
+    sht[<span class="s">"A6"</span>].value = [<span class="s">"Period"</span>, <span class="s">"Payment"</span>, <span class="s">"Interest"</span>, <span class="s">"Principal"</span>, <span class="s">"Balance"</span>]
+    sht[<span class="s">"A7"</span>].value = [
+        [r.period, r.payment, r.interest, r.principal, r.balance]
+        <span class="k">for</span> r <span class="k">in</span> loan_amortization(principal, rate, months)
+    ]
+
+
+<span class="c"># Called by xlwings' "Run main" button by default:</span>
+<span class="k">def</span> <span class="fn">main</span>():
+    build_schedule()</pre>
+        </div>
+        <div class="note info"><span>ℹ️</span><span>Notice the logic itself (<code>loan_amortization</code>) lives in plain, testable Python — <b>exactly the same functions the openpyxl lessons use</b>. xlwings only adds the read-from / write-to-Excel layer on top.</span></div>
+      </li>
+
+      <li>
+        <h3>Run it from Excel</h3>
+        <p>Open <code>acct_macros.xlsm</code>. On the <strong>Loan</strong> sheet, type your inputs, then click <strong>Run main</strong> on the xlwings ribbon tab. Your Python runs and the schedule appears.</p>
+        <div class="panel">
+          <div class="panel-head xl"><span class="dot"></span>set up the Loan sheet, then click Run main</div>
+          <div style="overflow-x:auto">
+          <table style="border-collapse:collapse;font-family:ui-monospace,monospace;font-size:13px;min-width:100%">
+            <tr><td style="border:1px solid var(--line);padding:5px 9px;background:color-mix(in srgb,var(--muted) 10%,transparent)">A1</td><td style="border:1px solid var(--line);padding:5px 9px">Principal</td><td style="border:1px solid var(--line);padding:5px 9px;text-align:right">20000</td></tr>
+            <tr><td style="border:1px solid var(--line);padding:5px 9px;background:color-mix(in srgb,var(--muted) 10%,transparent)">A2</td><td style="border:1px solid var(--line);padding:5px 9px">Annual rate</td><td style="border:1px solid var(--line);padding:5px 9px;text-align:right">0.06</td></tr>
+            <tr><td style="border:1px solid var(--line);padding:5px 9px;background:color-mix(in srgb,var(--muted) 10%,transparent)">A3</td><td style="border:1px solid var(--line);padding:5px 9px">Months</td><td style="border:1px solid var(--line);padding:5px 9px;text-align:right">12</td></tr>
+          </table>
+          </div>
+        </div>
+        <p>Prefer a real button on the sheet? Add one via <em>Developer → Insert → Button</em> and assign it a one-line VBA macro:</p>
+        <div class="panel">
+          <div class="panel-head"><span class="dot"></span>VBA (Alt+F11)</div>
+<pre>Sub RunSchedule()
+    RunPython "import acct_macros; acct_macros.build_schedule()"
+End Sub</pre>
+        </div>
+      </li>
+
+      <li>
+        <h3>Bonus — turn a function into an Excel formula (UDF)</h3>
+        <p>On Windows, xlwings can also expose Python functions as worksheet functions you type like any built-in. Decorate a function with <code>@xw.func</code>:</p>
+        <div class="panel">
+          <div class="panel-head py"><span class="dot"></span>acct_macros.py — add this</div>
+<pre><span class="p">@xw.func</span>
+<span class="k">def</span> <span class="fn">MONTHLY_PAYMENT</span>(principal, annual_rate, months):
+    r = annual_rate / <span class="n">12</span>
+    <span class="k">return</span> principal * r / (<span class="n">1</span> - (<span class="n">1</span> + r) ** -months)</pre>
+        </div>
+        <p>Click <strong>Import Functions</strong> on the xlwings ribbon, then use it in any cell:</p>
+        <p><span class="formula-demo">=MONTHLY_PAYMENT(20000, 0.06, 12)</span> &nbsp;→&nbsp; <b>1721.33</b></p>
+        <div class="note"><span>⚠️</span><span>UDFs are <b>Windows-only</b> and need <b>Trust access to the VBA project object model</b> enabled: <em>File → Options → Trust Center → Trust Center Settings → Macro Settings</em>.</span></div>
+      </li>
+
+    </ol>
+  </div>
+</section>
+
+<!-- Troubleshooting -->
+<section>
+  <div class="wrap">
+    <span class="snum">when it doesn't work</span>
+    <h2>Common snags</h2>
+    <dl class="tr">
+      <dt>“RunPython: command not found” / it can’t find Python</dt>
+      <dd>Open the <b>xlwings</b> ribbon tab and set the <code>Interpreter</code> / <code>Conda</code> path to the Python where you ran <code>pip install xlwings</code>. This is stored in an <code>xlwings.conf</code> sheet or file.</dd>
+
+      <dt><code>ModuleNotFoundError: No module named 'accounting'</code></dt>
+      <dd>Python can’t see the demo project. Either copy <code>accounting.py</code> next to <code>acct_macros.py</code>, or set <code>PYTHONPATH</code> to the project’s <code>src/</code> folder in the xlwings ribbon settings.</dd>
+
+      <dt>The macro won’t run / Excel blocks it</dt>
+      <dd>Save the workbook as <b>.xlsm</b> (macro-enabled), and when prompted on open, choose <b>Enable Content</b>.</dd>
+
+      <dt>Changed the Python but nothing changed</dt>
+      <dd>xlwings re-imports your module each run, but if you renamed a function, update the VBA <code>RunPython</code> string to match.</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><strong>The mental model:</strong> keep your accounting logic in plain Python functions (testable, reusable). <b>openpyxl</b> wraps them to <em>generate</em> files; <b>xlwings</b> wraps the same functions to <em>run live</em> inside Excel. Pick the wrapper that fits the job.</p>
+    <p>Part of the <code>excel-py</code> teaching project · see <code>README.md</code>, the <code>lessons/</code> folder, and <code>docs/how-python-and-excel-connect.html</code>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

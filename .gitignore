@@ -1,0 +1,9 @@
+# Generated spreadsheets (regenerate with `python run_all.py`)
+output/*.xlsx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

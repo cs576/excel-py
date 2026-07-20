@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python &amp; Excel — How the Data and Code Connect</title>
+<style>
+  :root {
+    --bg:        #f5f7f9;
+    --surface:   #ffffff;
+    --ink:       #182029;
+    --muted:     #5c6673;
+    --line:      #e3e7ec;
+    --line-strong:#cdd4dc;
+    --py:        #2f6da3;   /* Python blue  */
+    --py-soft:   #e8f0f8;
+    --xl:        #1e6b41;   /* Excel green  */
+    --xl-soft:   #e6f2ea;
+    --formula:   #1e6b41;
+    --code-bg:   #0f1621;
+    --code-ink:  #d7dee8;
+    --code-dim:  #7c8aa0;
+    --code-str:  #9ecbff;
+    --code-num:  #f0c274;
+    --code-key:  #ff9d7a;
+    --code-com:  #61728a;
+    --radius:    10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:        #0c1015;
+      --surface:   #141b23;
+      --ink:       #e6edf3;
+      --muted:     #97a2b0;
+      --line:      #242c37;
+      --line-strong:#333d4a;
+      --py:        #62aef0;
+      --py-soft:   #16283a;
+      --xl:        #46c072;
+      --xl-soft:   #12271b;
+      --formula:   #46c072;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg:#f5f7f9; --surface:#ffffff; --ink:#182029; --muted:#5c6673;
+    --line:#e3e7ec; --line-strong:#cdd4dc; --py:#2f6da3; --py-soft:#e8f0f8;
+    --xl:#1e6b41; --xl-soft:#e6f2ea; --formula:#1e6b41;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0c1015; --surface:#141b23; --ink:#e6edf3; --muted:#97a2b0;
+    --line:#242c37; --line-strong:#333d4a; --py:#62aef0; --py-soft:#16283a;
+    --xl:#46c072; --xl-soft:#12271b; --formula:#46c072;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    font-size: 17px;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 24px; }
+  code, pre, .mono, .grid-cell, .celref {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Consolas", monospace;
+  }
+
+  /* ---- Header ---- */
+  header { padding: 72px 0 40px; border-bottom: 1px solid var(--line); }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 0 0 18px;
+  }
+  .brandline { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; }
+  .chip {
+    font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700;
+    padding: 3px 10px; border-radius: 6px;
+  }
+  .chip.py { color: var(--py); background: var(--py-soft); }
+  .chip.xl { color: var(--xl); background: var(--xl-soft); }
+  .arrow-mini { color: var(--muted); font-size: 20px; }
+  h1 {
+    font-size: clamp(30px, 5vw, 46px); line-height: 1.08; margin: 20px 0 14px;
+    letter-spacing: -0.02em; text-wrap: balance; font-weight: 800;
+  }
+  header p.lede { font-size: 19px; color: var(--muted); max-width: 62ch; margin: 0; }
+
+  /* ---- Sections ---- */
+  section { padding: 52px 0; border-bottom: 1px solid var(--line); }
+  .snum {
+    font-family: ui-monospace, monospace; font-size: 13px; color: var(--py);
+    font-weight: 700; letter-spacing: .04em;
+  }
+  h2 { font-size: clamp(22px, 3vw, 30px); margin: 8px 0 10px; letter-spacing: -0.015em; font-weight: 750; }
+  h2 + p { margin-top: 0; }
+  section > .wrap > p { max-width: 68ch; color: var(--ink); }
+  .muted { color: var(--muted); }
+
+  /* ---- Flow diagram ---- */
+  .flow {
+    display: flex; align-items: stretch; gap: 0; flex-wrap: wrap;
+    margin: 34px 0 8px;
+  }
+  .flow-node {
+    flex: 1 1 150px; min-width: 140px; background: var(--surface);
+    border: 1px solid var(--line-strong); border-radius: var(--radius);
+    padding: 18px 16px; text-align: center;
+  }
+  .flow-node .role { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .flow-node .name { font-weight: 700; font-size: 15px; }
+  .flow-node .sub { font-size: 13px; color: var(--muted); margin-top: 4px; font-family: ui-monospace, monospace; }
+  .flow-node.bridge { border-color: var(--py); background: var(--py-soft); }
+  .flow-node.bridge .name { color: var(--py); }
+  .flow-node.file { border-color: var(--xl); background: var(--xl-soft); }
+  .flow-node.file .name { color: var(--xl); }
+  .flow-arrow { display: flex; align-items: center; justify-content: center; padding: 0 4px; color: var(--muted); font-size: 22px; flex: 0 0 auto; }
+  @media (max-width: 620px) {
+    .flow { flex-direction: column; }
+    .flow-arrow { transform: rotate(90deg); padding: 6px 0; }
+  }
+  .flow-caption { font-size: 14px; color: var(--muted); margin-top: 18px; text-align: center; }
+
+  /* ---- Mapping table ---- */
+  .map { width: 100%; border-collapse: collapse; margin-top: 26px; font-size: 15px; }
+  .map th, .map td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .map thead th { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .map thead th.pyh { color: var(--py); }
+  .map thead th.xlh { color: var(--xl); }
+  .map td.mono, .map td code { font-size: 14px; }
+  .map td code { background: var(--py-soft); color: var(--py); padding: 2px 7px; border-radius: 5px; }
+  .map td.xlv { color: var(--xl); font-weight: 600; }
+  .map tr:last-child td { border-bottom: none; }
+
+  /* ---- Two-column code+result ---- */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; align-items: start; }
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+  .panel-head {
+    display: flex; align-items: center; gap: 8px; padding: 9px 14px;
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-head.py { color: var(--py); }
+  .panel-head.xl { color: var(--xl); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.py { background: var(--py); } .dot.xl { background: var(--xl); }
+
+  pre { margin: 0; background: var(--code-bg); color: var(--code-ink); padding: 16px; overflow-x: auto; font-size: 13.5px; line-height: 1.65; }
+  pre .k { color: var(--code-key); }
+  pre .s { color: var(--code-str); }
+  pre .n { color: var(--code-num); }
+  pre .c { color: var(--code-com); font-style: italic; }
+  pre .fn{ color: var(--code-num); }
+
+  /* ---- Excel grid ---- */
+  .xl-scroll { overflow-x: auto; }
+  table.sheet { border-collapse: collapse; font-size: 13px; min-width: 100%; background: var(--surface); }
+  table.sheet td, table.sheet th { border: 1px solid var(--line); padding: 5px 9px; white-space: nowrap; font-family: ui-monospace, monospace; }
+  table.sheet thead th, table.sheet .rownum {
+    background: color-mix(in srgb, var(--muted) 14%, transparent);
+    color: var(--muted); font-weight: 600; text-align: center; user-select: none;
+  }
+  table.sheet .rownum { text-align: center; }
+  table.sheet td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.sheet td.formula { background: var(--xl-soft); color: var(--xl); font-weight: 700; }
+  table.sheet td.head { font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--muted) 7%, transparent); }
+  .anno { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .anno .tag { flex: 0 0 auto; font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; color: var(--xl); background: var(--xl-soft); padding: 2px 8px; border-radius: 5px; }
+
+  /* ---- Direction cards ---- */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+  @media (max-width: 780px) { .cards { grid-template-columns: 1fr; } }
+  .card { border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); padding: 0; overflow: hidden; }
+  .card h3 { margin: 0; padding: 16px 18px 4px; font-size: 17px; }
+  .card p.k { margin: 0; padding: 0 18px 14px; color: var(--muted); font-size: 14.5px; }
+  .card .foot { padding: 12px 18px; font-size: 13.5px; border-top: 1px solid var(--line); color: var(--muted); }
+  .card .foot b { color: var(--ink); }
+
+  .celref { background: var(--xl-soft); color: var(--xl); padding: 1px 6px; border-radius: 4px; font-size: .92em; font-weight: 600; }
+
+  footer { padding: 40px 0 70px; color: var(--muted); font-size: 14px; }
+  footer code { background: color-mix(in srgb, var(--muted) 14%, transparent); padding: 2px 7px; border-radius: 5px; font-size: 13px; }
+  a { color: var(--py); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="eyebrow">excel-py · reference</p>
+    <div class="brandline">
+      <span class="chip py">Python</span>
+      <span class="arrow-mini">⇄</span>
+      <span class="chip xl">Excel .xlsx</span>
+    </div>
+    <h1>How the data and code connect</h1>
+    <p class="lede">Your Python script never opens Excel. It builds the workbook file directly through the <strong>openpyxl</strong> library — mapping Python objects onto the rows, columns, and formulas Excel understands. Here's exactly where the two meet.</p>
+  </div>
+</header>
+
+<!-- 1. The bridge -->
+<section>
+  <div class="wrap">
+    <span class="snum">01 — The bridge</span>
+    <h2>openpyxl sits between your code and the file</h2>
+    <p>There is no live connection to a running copy of Excel. Instead, your script writes a real <code>.xlsx</code> file to disk. Excel (or LibreOffice, or Google Sheets) opens that file later and does the rest.</p>
+
+    <div class="flow">
+      <div class="flow-node">
+        <div class="role">You write</div>
+        <div class="name">Python script</div>
+        <div class="sub">lesson2_...py</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node bridge">
+        <div class="role">Library</div>
+        <div class="name">openpyxl</div>
+        <div class="sub">Workbook()</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node file">
+        <div class="role">On disk</div>
+        <div class="name">workbook.xlsx</div>
+        <div class="sub">wb.save(...)</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="role">Opens in</div>
+        <div class="name">Excel</div>
+        <div class="sub">recalculates</div>
+      </div>
+    </div>
+    <p class="flow-caption">Write direction. Reading a file back runs the same chain in reverse (§5).</p>
+  </div>
+</section>
+
+<!-- 2. Object model -->
+<section>
+  <div class="wrap">
+    <span class="snum">02 — The object model</span>
+    <h2>Every Excel concept has a Python object</h2>
+    <p>Once you see the mapping, the API stops being mysterious: a workbook <em>is</em> the file, a worksheet <em>is</em> a tab, a cell <em>is</em> a cell.</p>
+
+    <table class="map">
+      <thead>
+        <tr><th class="pyh">Python (openpyxl)</th><th class="xlh">Excel</th><th>What it is</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono"><code>wb = Workbook()</code></td><td class="xlv">the .xlsx file</td><td>The whole document, in memory until you save it.</td></tr>
+        <tr><td class="mono"><code>ws = wb.active</code></td><td class="xlv">a sheet tab</td><td>One worksheet. <code>wb.create_sheet("Loan")</code> adds more.</td></tr>
+        <tr><td class="mono"><code>ws["A1"]</code> / <code>ws.cell(row=1, column=1)</code></td><td class="xlv">a single cell</td><td>The two ways to address the same spot.</td></tr>
+        <tr><td class="mono"><code>ws["A1"] = 10000</code></td><td class="xlv">a value in a cell</td><td>A number, text, date, or a formula string.</td></tr>
+        <tr><td class="mono"><code>ws.append([...])</code></td><td class="xlv">a whole row</td><td>Writes a list left-to-right into the next empty row.</td></tr>
+        <tr><td class="mono"><code>cell.number_format = "$#,##0.00"</code></td><td class="xlv">cell formatting</td><td>How the value is displayed, not the value itself.</td></tr>
+        <tr><td class="mono"><code>wb.save("out.xlsx")</code></td><td class="xlv">File → Save</td><td>The moment the file appears on disk.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 3. Addressing -->
+<section>
+  <div class="wrap">
+    <span class="snum">03 — Addressing cells</span>
+    <h2>Column letter + row number ⇄ (row, column) numbers</h2>
+    <p>Excel names a cell by a <strong>letter</strong> then a <strong>number</strong> — <span class="celref">D2</span> is column D, row 2. openpyxl lets you use that string, or address it by two 1-based numbers. Both point at the same cell.</p>
+
+    <div class="xl-scroll" style="margin-top:24px; max-width:520px;">
+      <table class="sheet">
+        <thead>
+          <tr><th class="rownum"></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="rownum">1</td><td colspan="5" style="color:var(--muted)">header row</td></tr>
+          <tr><td class="rownum">2</td><td></td><td></td><td></td><td class="formula">D2</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="split" style="margin-top:20px;">
+      <div class="panel">
+        <div class="panel-head py"><span class="dot py"></span>Python — two equivalent lines</div>
+<pre><span class="c"># column D = the 4th column, row 2</span>
+ws[<span class="s">"D2"</span>] = <span class="n">10000</span>
+ws.cell(row=<span class="n">2</span>, column=<span class="n">4</span>, value=<span class="n">10000</span>)</pre>
+      </div>
+      <div class="panel">
+        <div class="panel-head xl"><span class="dot xl"></span>Why the numeric form matters</div>
+        <div style="padding:16px; font-size:14.5px; color:var(--muted)">
+          When you loop — say, writing 12 rows of a loan schedule — you compute the row number in code:
+          <code style="display:block;margin-top:10px;background:var(--code-bg);color:var(--code-ink);padding:12px;border-radius:8px;font-size:13px">for period in range(1, 13):<br>&nbsp;&nbsp;ws.cell(row=period+1, column=1,<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;value=period)</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Worked example -->
+<section>
+  <div class="wrap">
+    <span class="snum">04 — A worked example</span>
+    <h2>Code on the left, the cells it produces on the right</h2>
+    <p>This is Lesson 2's trial balance. The Python loop fills the data rows; the last two lines write <strong>formula strings</strong> that Excel evaluates when the file is opened.</p>
+
+    <div class="split">
+      <div class="panel">
+        <div class="panel-head py"><span class="dot py"></span>lesson2_formulas_and_totals.py</div>
+<pre>ws.append([<span class="s">"Date"</span>, <span class="s">"Account"</span>, <span class="s">"Description"</span>,
+           <span class="s">"Debit"</span>, <span class="s">"Credit"</span>])          <span class="c"># row 1</span>
+
+<span class="k">for</span> entry <span class="k">in</span> JOURNAL:            <span class="c"># rows 2–9</span>
+    ws.append(list(entry))
+
+<span class="c"># totals go on row 10 — live formulas:</span>
+ws.cell(row=<span class="n">10</span>, column=<span class="n">4</span>,
+    value=<span class="s">"=SUM(D2:D9)"</span>)
+ws.cell(row=<span class="n">10</span>, column=<span class="n">5</span>,
+    value=<span class="s">"=SUM(E2:E9)"</span>)
+ws.cell(row=<span class="n">11</span>, column=<span class="n">4</span>, value=
+  <span class="s">'=IF(D10=E10,"BALANCED","OUT")'</span>)</pre>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head xl"><span class="dot xl"></span>output/lesson2_totals.xlsx</div>
+        <div class="xl-scroll">
+          <table class="sheet">
+            <thead>
+              <tr><th class="rownum"></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="rownum">1</td><td class="head">Date</td><td class="head">Account</td><td class="head">Descr.</td><td class="head">Debit</td><td class="head">Credit</td></tr>
+              <tr><td class="rownum">2</td><td>01-05</td><td>Cash</td><td>Invest</td><td class="num">10000</td><td class="num">0</td></tr>
+              <tr><td class="rownum">3</td><td>01-05</td><td>Equity</td><td>Invest</td><td class="num">0</td><td class="num">10000</td></tr>
+              <tr><td class="rownum">4</td><td>01-10</td><td>Supplies</td><td>Buy</td><td class="num">450</td><td class="num">0</td></tr>
+              <tr><td class="rownum">5</td><td>01-10</td><td>Cash</td><td>Buy</td><td class="num">0</td><td class="num">450</td></tr>
+              <tr><td class="rownum">6</td><td>01-18</td><td>Cash</td><td>Rev</td><td class="num">3200</td><td class="num">0</td></tr>
+              <tr><td class="rownum">7</td><td>01-18</td><td>Revenue</td><td>Rev</td><td class="num">0</td><td class="num">3200</td></tr>
+              <tr><td class="rownum">8</td><td>01-25</td><td>Rent</td><td>Rent</td><td class="num">1200</td><td class="num">0</td></tr>
+              <tr><td class="rownum">9</td><td>01-25</td><td>Cash</td><td>Rent</td><td class="num">0</td><td class="num">1200</td></tr>
+              <tr><td class="rownum">10</td><td></td><td></td><td class="head">TOTAL</td><td class="formula num">14850</td><td class="formula num">14850</td></tr>
+              <tr><td class="rownum">11</td><td></td><td></td><td></td><td class="formula">BALANCED</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="anno">
+      <span class="tag">D10</span>
+      <span>The string <code>"=SUM(D2:D9)"</code> is stored verbatim in the file. Excel — not Python — turns it into <strong>14850</strong> on open. Edit any debit and the total recalculates automatically.</span>
+    </div>
+    <div class="anno">
+      <span class="tag">D2:E9</span>
+      <span>These plain numbers were written by Python and are frozen in the file exactly as computed.</span>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Two directions -->
+<section>
+  <div class="wrap">
+    <span class="snum">05 — Two ways to put a number in a cell</span>
+    <h2>Compute in Python, or hand Excel a formula</h2>
+    <p>This is the single most important choice when connecting the two tools. Both land a number in the same cell — but they behave differently once a user starts editing.</p>
+
+    <div class="cards">
+      <div class="card">
+        <h3 style="color:var(--py)">A · Compute in Python</h3>
+        <p class="k">Do the math in Python; write the final value.</p>
+<pre>total = sum(debits)     <span class="c"># 14850.0</span>
+ws[<span class="s">"D10"</span>] = total</pre>
+        <div class="foot">The cell holds a <b>static number</b>. It will <b>not</b> change if someone edits D2 in Excel. Best for complex logic — amortization, grouping, anything awkward in a formula.</div>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--xl)">B · Live Excel formula</h3>
+        <p class="k">Write the formula string; Excel evaluates it.</p>
+<pre>ws[<span class="s">"D10"</span>] = <span class="s">"=SUM(D2:D9)"</span></pre>
+        <div class="foot">The cell holds a <b>live formula</b>. Change D2 in Excel and D10 <b>recalculates</b>. Best when the workbook stays interactive for its readers.</div>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:22px;font-size:14.5px">One caveat: openpyxl stores the formula text but does not compute it. If Python needs the <em>result</em> of a formula, reopen the file that Excel has saved with <code>load_workbook(path, data_only=True)</code>.</p>
+  </div>
+</section>
+
+<!-- 6. Reading back -->
+<section>
+  <div class="wrap">
+    <span class="snum">06 — The round trip</span>
+    <h2>Reading a workbook back into Python</h2>
+    <p>The same bridge runs in reverse. <code>load_workbook</code> parses the <code>.xlsx</code> into the same object model, and <code>iter_rows</code> streams the cells back as plain Python tuples — which is exactly how Lesson 5 summarizes the ledger.</p>
+
+    <div class="split">
+      <div class="panel">
+        <div class="panel-head xl"><span class="dot xl"></span>The file on disk</div>
+        <div class="xl-scroll">
+          <table class="sheet">
+            <thead><tr><th class="rownum"></th><th>A</th><th>B</th><th>D</th><th>E</th></tr></thead>
+            <tbody>
+              <tr><td class="rownum">1</td><td class="head">Date</td><td class="head">Account</td><td class="head">Debit</td><td class="head">Credit</td></tr>
+              <tr><td class="rownum">2</td><td>01-05</td><td>Cash</td><td class="num">10000</td><td class="num">0</td></tr>
+              <tr><td class="rownum">3</td><td>01-10</td><td>Cash</td><td class="num">0</td><td class="num">450</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head py"><span class="dot py"></span>Back into Python</div>
+<pre>wb = load_workbook(path, data_only=<span class="k">True</span>)
+ws = wb[<span class="s">"Journal"</span>]
+
+<span class="k">for</span> date, acct, desc, debit, credit \
+    <span class="k">in</span> ws.iter_rows(min_row=<span class="n">2</span>,
+                     values_only=<span class="k">True</span>):
+    totals[acct] += debit <span class="k">or</span> <span class="n">0</span></pre>
+      </div>
+    </div>
+    <div class="anno">
+      <span class="tag">→ tuple</span>
+      <span>Each spreadsheet row arrives as <code>("01-05", "Cash", ..., 10000, 0)</code> — ordinary Python values you can sum, filter, or regroup.</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><strong>In one line:</strong> openpyxl is a translator. Python objects (<code>Workbook</code>, worksheet, cell) become the parts of an <code>.xlsx</code> file, and back again — while Excel handles displaying and recalculating whatever you put there.</p>
+    <p>Part of the <code>excel-py</code> teaching project · see <code>README.md</code> and the <code>lessons/</code> folder.</p>
+  </div>
+</footer>
+
+</body>
+</html>

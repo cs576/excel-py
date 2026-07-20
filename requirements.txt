@@ -1,0 +1,5 @@
+# Core dependency: read/write .xlsx files, no Excel installation required.
+openpyxl>=3.1
+
+# Optional, for running the tests:
+# pytest>=8.0
